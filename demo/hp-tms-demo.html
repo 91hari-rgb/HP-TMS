@@ -47,6 +47,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}
 .nav-sep{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:#7f909e;padding:10px 10px 4px}
 .side-foot{margin-top:auto;font-size:11.5px;color:#7f909e}
+.menu-btn{display:none;margin-inline-start:auto;align-items:center;gap:8px;background:#ffffff14;color:#fff;border:1px solid #ffffff2a;border-radius:6px;padding:8px 14px;font:inherit;font-weight:600;min-height:40px;cursor:pointer}
+.menu-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.menu-btn:focus-visible{outline:2px solid var(--nav-active);outline-offset:2px}
 .main{min-width:0;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px;padding-inline:20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:5;padding-right:max(20px,env(safe-area-inset-right,0px))}
 .top h1{font-size:17px;margin:0;font-weight:600;margin-inline-end:auto;text-wrap:balance}
@@ -192,12 +195,28 @@ td.r,th.r{text-align:end}
 .trk-status{font-size:26px;font-weight:700}
 @media (max-width:860px){
   .app{grid-template-columns:minmax(0,1fr)}
-  .side{position:sticky;height:auto;flex-direction:row;align-items:center;padding-block:8px;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));gap:12px;overflow-x:auto;z-index:6}
-  .brand small,.nav-sep,.side-foot{display:none}
-  .nav{flex-direction:row}
+  .side{position:sticky;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding-block:8px;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));gap:10px 12px;z-index:6;max-height:100vh;overflow-y:auto}
+  .brand small,.side-foot{display:none}
+  .menu-btn{display:inline-flex}
+  .nav{display:none;flex-basis:100%;flex-direction:column;padding-bottom:8px}
+  .side.open .nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
+  .side.open .nav-sep{grid-column:1/-1}
+  .nav a{padding:11px 10px;min-height:44px}
   .nav a span{white-space:nowrap}
   .top{position:static;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+  .top h1{flex-basis:100%}
+  .top .ctl{flex:1 1 140px;min-width:0}
+  .top .ctl select{width:100%;min-width:0}
+  .top .ctl>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .content{padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+  input,select,textarea{font-size:16px}
+  .toolbar input[type=search]{width:auto;flex:1 1 100%}
+  .toolbar select{flex:1 1 140px;min-width:0}
+  details[open]>.panel{position:static!important;margin-top:6px;min-width:0!important}
+  button,select,input:not([type=checkbox]):not([type=radio]){min-height:40px}
+  .modal-bg{padding:0;place-items:stretch}
+  .modal{width:100%;max-height:none;height:100%;border-radius:0;padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  .drawer{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -205,6 +224,7 @@ td.r,th.r{text-align:end}
 <div class="app">
   <aside class="side">
     <div class="brand"><div class="brand-mark">HP</div><div>HP TMS<small id="tenantName"></small></div></div>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span id="menuLbl">Menu</span></button>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot" id="sideFoot"></div>
   </aside>
@@ -1174,7 +1194,10 @@ function renderNav(){
 function render(){
   document.documentElement.lang=lang; document.documentElement.dir=lang==="ar"?"rtl":"ltr";
   renderNav(); const v=route(); VIEWS[v](); }
-window.addEventListener("hashchange",()=>{closeOverlay();render()});
+window.addEventListener("hashchange",()=>{closeOverlay();setMenu(false);render()});
+function setMenu(open){const sd=document.querySelector(".side"),mb=document.getElementById("menuBtn");if(!sd||!mb)return;sd.classList.toggle("open",open);mb.setAttribute("aria-expanded",String(open))}
+document.getElementById("menuBtn").addEventListener("click",()=>setMenu(!document.querySelector(".side").classList.contains("open")));
+document.getElementById("nav").addEventListener("click",e=>{if(e.target.closest("a"))setMenu(false)});
 $("#langSel").value=lang;
 $("#langSel").addEventListener("change",e=>{lang=e.target.value;try{localStorage.setItem("hptms.lang",lang)}catch(x){};render()});
 $("#tenantSel").addEventListener("change",e=>{tenantKey=e.target.value;mdm.rows=null;mdm.msg="";intg.sel=null;CUR_EQ=T().equip;fin.ci=null;fin.sel.clear();fin.batch.clear();rep.cust="";rep.carrier="";ui.page=0;ui.sel.clear();drv.tripId=null;render();toast(`Signed in to ${T().name}. Tenant ${T().short} data only.`)});
